@@ -318,13 +318,13 @@ function nextQuestion() {
   document.getElementById('question-hint').innerText = enToRu ? "🇬🇧 ПЕРЕВЕДИ НА РУССКИЙ:" : "🇷🇺 ПЕРЕВЕДИ НА АНГЛИЙСКИЙ:";
   document.getElementById('question-word').innerText = qWord;
 
-  let wrongs = ALL_WORDS.map(w => enToRu ? w[1] : w[0]).filter(w => w !== ans);
+  let wrongs = ALL_WORDS.map(w => enToRu ? w.at(1) : w.at(0)).filter(w => w !== ans);
   wrongs = wrongs.sort(() => Math.random() - 0.5).slice(0, 3);
   const choices = wrongs.concat([ans]).sort(() => Math.random() - 0.5);
 
   optArea.innerHTML = '';
   for (let i = 0; i < choices.length; i++) {
-    const c = choices[i];
+    const c = choices.at(i);
     const b = document.createElement('button');
     b.className = 'btn';
     b.innerText = c;
@@ -337,7 +337,7 @@ function checkTypedAnswer() {
   if (locked) return;
   const val = document.getElementById('typing-input').value.trim().toLowerCase();
   if (!val) return;
-  processResult(val === currentPair[0].toLowerCase().trim(), null, currentPair[0]);
+  processResult(val === currentPair.at(0).toLowerCase().trim(), null, currentPair.at(0));
 }
 
 function checkChoice(isCorrect, btnEl, correctText) {
