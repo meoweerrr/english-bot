@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IT English 8-Bit Arena</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e15;
+    --panel: #171a26;
+    --border: #4deeea;
+    --accent: #ffe700;
+    --danger: #ff2a6d;
+    --success: #05ffa1;
+    --text: #e0e6ed;
+  }
+  * { box-sizing: border-box; font-family: 'Press Start 2P', monospace; user-select: none; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font-size: 11px; line-height: 1.5; }
+  .box { background: var(--panel); border: 3px solid var(--border); padding: 14px; margin-bottom: 12px; box-shadow: 4px 4px 0px #000; }
+  h1 { font-size: 14px; color: var(--accent); text-align: center; margin: 0 0 12px 0; text-shadow: 2px 2px #000; }
+  .stats-bar { display: flex; justify-content: space-between; font-size: 9px; color: var(--success); margin-bottom: 8px; }
+  .btn { display: block; width: 100%; background: #23283b; color: #fff; border: 3px solid #fff; padding: 12px 8px; margin-bottom: 8px; font-size: 10px; text-align: left; cursor: pointer; box-shadow: 3px 3px 0px #000; transition: transform 0.05s; }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #000; }
+  .btn-primary { border-color: var(--accent); color: var(--accent); text-align: center; }
+  .btn-danger { border-color: var(--danger); color: var(--danger); text-align: center; font-size: 9px; padding: 8px; }
+  .btn-correct { background: #0a4f33 !important; border-color: var(--success) !important; color: var(--success) !important; }
+  .btn-wrong { background: #591127 !important; border-color: var(--danger) !important; color: var(--danger) !important; }
+  .arena { display: flex; justify-content: space-around; align-items: center; background: #090a0f; border: 2px solid #333; padding: 14px 6px; margin-bottom: 10px; position: relative; overflow: hidden; }
+  .sprite { font-size: 38px; transition: transform 0.2s; }
+  .hp-wrap { width: 100%; background: #333; height: 12px; border: 2px solid #fff; margin: 4px 0; }
+  .hp-fill { height: 100%; background: var(--danger); transition: width 0.3s; }
+  .shake { animation: shake 0.3s; }
+  @keyframes shake {
+    0% { transform: translateX(0); } 25% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); } 75% { transform: translateX(-8px); } 100% { transform: translateX(0); }
+  }
+  .laser { position: absolute; font-size: 20px; left: 25%; top: 40%; animation: shoot 0.35s linear forwards; }
+  @keyframes shoot { from { left: 25%; opacity: 1; } to { left: 72%; opacity: 0; } }
+  input[type="text"] { width: 100%; padding: 12px; background: #000; border: 3px solid var(--border); color: var(--success); font-size: 11px; margin-bottom: 10px; outline: none; }
+  .hidden { display: none; }
+  .word-card { font-size: 13px; color: var(--accent); text-align: center; padding: 14px 6px; background: #0d0e15; border: 2px dashed var(--border); margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <div class="stats-bar">
+    <span id="ui-score">SCORE: 0</span>
+    <span id="ui-rank">TRAINEE</span>
+  </div>
+  <h1>👾 IT ENGLISH 8-BIT 👾</h1>
+</div>
+
+<div id="screen-modes" class="box">
+  <p style="color: var(--border); margin-top: 0;">ВЫБЕРИ РЕЖИМ ИГРЫ:</p>
+  <button class="btn" onclick="chooseMode('boss')">⚔️ БИТВА С КИБЕР-БОССОМ</button>
+  <button class="btn" onclick="chooseMode('classic')">📚 КЛАССИКА (10 СЛОВ)</button>
+  <button class="btn" onclick="chooseMode('survival')">💀 ВЫЖИВАНИЕ (1 ЖИЗНЬ)</button>
+  <button class="btn" onclick="chooseMode('typing')">✍️ РУЧНОЙ ВВОД СЛОВ</button>
+  <button class="btn btn-danger" style="margin-top: 14px;" onclick="resetProgress()">🔄 СБРОСИТЬ ПРОГРЕСС</button>
+</div>
+
+<div id="screen-topics" class="box hidden">
+  <p style="color: var(--border); margin-top: 0;">ВЫБЕРИ ТЕМУ:</p>
+  <div id="topics-list"></div>
+  <button class="btn btn-danger" onclick="showScreen('screen-modes')">⬅️ НАЗАД К РЕЖИМАМ</button>
+</div>
+
+<div id="screen-game" class="box hidden">
+  <div class="stats-bar">
+    <span id="game-progress">Q: 1/10</span>
+    <span id="game-streak">STREAK: 0</span>
+  </div>
+
+  <div id="boss-ui" class="hidden">
+    <div style="font-size: 8px; display: flex; justify-content: space-between;">
+      <span>HERO: <span id="hero-hearts">❤️❤️❤️</span></span>
+      <span>VIRUS HP: <span id="boss-hp-text">100</span></span>
+    </div>
+    <div class="hp-wrap"><div id="boss-hp-bar" class="hp-fill" style="width: 100%;"></div></div>
+    <div class="arena" id="arena-box">
+      <div class="sprite" id="hero-sprite">🧑‍💻</div>
+      <div style="font-size: 12px; color: var(--accent);">VS</div>
+      <div class="sprite" id="boss-sprite">🤖</div>
+    </div>
+  </div>
+
+  <div id="question-hint" style="font-size: 9px; color: #aaa;">ПЕРЕВЕДИ ТЕРМИН:</div>
+  <div class="word-card" id="question-word">LOADING...</div>
+
+  <div id="options-area"></div>
+
+  <div id="typing-area" class="hidden">
+    <input type="text" id="typing-input" placeholder="Введи на английском..." autocomplete="off">
+    <button class="btn btn-primary" onclick="checkTypedAnswer()">АТАКОВАТЬ / ОТВЕТИТЬ</button>
+  </div>
+
+  <div id="feedback-msg" style="min-height: 24px; font-size: 9px; text-align: center; margin: 8px 0;"></div>
+  <button class="btn btn-danger" onclick="showScreen('screen-modes')">🏳️ ВЫЙТИ В МЕНЮ</button>
+</div>
+
+<div id="screen-result" class="box hidden" style="text-align: center;">
+  <h1 id="result-title">ROUND CLEAR!</h1>
+  <p id="result-stats" style="font-size: 10px; line-height: 1.8;"></p>
+  <button class="btn btn-primary" onclick="showScreen('screen-modes')">В ГЛАВНОЕ МЕНЮ</button>
+</div>
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+const VOCAB = {
+  "1. Computer Age": [
+    ["skill", "навык, умение"], ["literacy", "грамотность"], ["data", "данные"],
+    ["to require", "требовать"], ["crucial", "решающий, крайне важный"],
+    ["to succeed", "добиться успеха"], ["to surf the web", "серфить в интернете"],
+    ["to store information", "хранить информацию"], ["software", "программное обеспечение"],
+    ["network", "сеть"], ["to master", "овладеть, освоить"], ["application", "приложение"],
+    ["benefit", "польза, преимущество"], ["to mute sound", "отключить звук"],
+    ["to appear", "появляться"], ["to cut and paste", "вырезать и вставить"],
+    ["to undo", "отменить действие"], ["screensaver", "заставка"],
+    ["to remain idle", "простаивать"], ["to freeze", "зависать"],
+    ["to crash", "аварийно завершаться"], ["to embed", "встраивать, внедрять"],
+    ["to process data", "обрабатывать данные"], ["digital", "цифровой"],
+    ["keyboard", "клавиатура"], ["to be addicted to", "быть зависимым от"],
+    ["equipment", "оборудование"], ["to make back-up copies", "делать резервные копии"],
+    ["cutting edge", "передовой"], ["recycle bin", "корзина"]
+  ],
+  "2. Humans vs Computers": [
+    ["to abuse technologies", "злоупотреблять технологиями"], ["worthy of", "достойный"],
+    ["up-to-date", "современный, актуальный"], ["maintenance", "техническое обслуживание"],
+    ["to repair", "ремонтировать"], ["to afford", "позволять себе"],
+    ["to replace", "заменять"], ["to refuse", "отказываться"],
+    ["loss of privacy", "потеря конфиденциальности"], ["disadvantage", "недостаток"],
+    ["eyestrain", "напряжение глаз"], ["to ban", "запрещать"],
+    ["awkward posture", "неудобная поза"], ["to adjust", "регулировать"],
+    ["fuzzy image", "размытое изображение"], ["sharp image", "чёткое изображение"]
+  ],
+  "3. Computer Basics": [
+    ["laptop", "ноутбук"], ["powerful", "мощный"], ["wearable", "носимый (гаджет)"],
+    ["portable", "портативный"], ["lightweight", "лёгкий"], ["to consist of", "состоять из"],
+    ["storage", "хранилище, память"], ["memory capacity", "объём памяти"],
+    ["performant", "производительный"], ["peripherals", "периферийные устройства"],
+    ["resolution", "разрешение"], ["power consumption", "энергопотребление"],
+    ["obsolete", "устаревший"], ["feature", "особенность, функция"],
+    ["refresh rate", "частота обновления"], ["built-in", "встроенный"],
+    ["to prevent", "предотвращать"], ["solution", "решение"]
+  ],
+  "4. Hardware & I/O": [
+    ["to plug", "подключать"], ["to unplug", "отключать от сети"], ["socket", "розетка"],
+    ["to insert", "вставлять"], ["the battery is flat", "батарея разряжена"],
+    ["to hit a key", "нажать клавишу"], ["wire", "провод"], ["floppy disk", "дискета"],
+    ["loudspeakers", "динамики"], ["card reader", "кардридер"],
+    ["scroll wheel", "колёсико прокрутки"], ["pointer", "указатель"]
+  ],
+  "5. Storage Devices": [
+    ["flash drive", "флеш-накопитель"], ["free space", "свободное место"],
+    ["hard drive", "жёсткий диск"], ["external", "внешний"],
+    ["to defragment", "дефрагментировать"], ["blank disc", "чистый диск"],
+    ["beam", "луч"], ["to erase", "стирать"], ["to spin", "вращаться"],
+    ["shock-resistant", "ударопрочный"], ["data loss", "потеря данных"],
+    ["to damage", "повреждать"], ["non-volatile", "энергонезависимый"]
+  ],
+  "6. Inside a Computer": [
+    ["to upgrade", "модернизировать"], ["motherboard", "материнская плата"],
+    ["fan", "вентилятор"], ["to cool", "охлаждать"], ["to overheat", "перегреваться"],
+    ["PSU", "блок питания"], ["mains electricity", "электрическая сеть"],
+    ["to troubleshoot", "устранять неисправности"], ["CPU", "центральный процессор"],
+    ["connector", "разъём"], ["to carry out", "выполнять"]
+  ],
+  "7. Software": [
+    ["operating system", "операционная система"], ["GUI", "графический интерфейс"],
+    ["to launch a program", "запускать программу"], ["user-friendly", "удобный для пользователя"],
+    ["word processor", "текстовый процессор"], ["clipboard", "буфер обмена"],
+    ["drop-down menu", "выпадающее меню"], ["to highlight", "выделять"],
+    ["font", "шрифт"], ["lay-out", "макет, расположение"], ["to debug", "отлаживать"],
+    ["spreadsheet", "электронная таблица"], ["cell", "ячейка"], ["on standby", "в режиме ожидания"]
+  ],
+  "8. Troubleshooting": [
+    ["error message", "сообщение об ошибке"], ["to flicker", "мерцать"],
+    ["to fail", "выходить из строя"], ["corrupted", "повреждённый"],
+    ["to reboot", "перезагружать"], ["to reinstall", "переустанавливать"],
+    ["to sort out", "разбираться, устранять"], ["issue", "проблема, вопрос"],
+    ["to persist", "сохраняться"], ["blank screen", "пустой/чёрный экран"],
+    ["to hang up", "зависать"]
+  ],
+  "9. Internet & Email": [
+    ["to download", "скачивать"], ["to upload", "загружать на сервер"],
+    ["ISP", "интернет-провайдер"], ["dial-up", "коммутируемое соединение"],
+    ["broadband", "широкополосное соединение"], ["wireless", "беспроводное соединение"],
+    ["router", "маршрутизатор"], ["junk email", "спам"], ["to interact", "взаимодействовать"]
+  ],
+  "10. Netiquette": [
+    ["proper behaviour", "правильное поведение"], ["common sense", "здравый смысл"],
+    ["rude", "грубый"], ["to insult", "оскорблять"], ["cyberspace", "киберпространство"],
+    ["to respect", "уважать"], ["acronym", "аббревиатура"], ["misunderstanding", "недопонимание"],
+    ["to forward", "пересылать"], ["to treat", "относиться к кому-либо"]
+  ]
+};
+
+const ALL_WORDS = Object.values(VOCAB).flat();
+let totalScore = parseInt(localStorage.getItem('it_score') || '0');
+let currentMode = 'classic', currentTopic = 'ALL', roundWords = [], currentPair = null;
+let qNum = 0, correctCount = 0, roundScore = 0, streak = 0, bossHp = 100, playerHp = 3, locked = false;
+
+function playBeep(freq, dur) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => osc.stop(), dur);
+  } catch(e) {}
+}
+
+function getRank(s) {
+  if (s < 150) return "TRAINEE";
+  if (s < 400) return "JUNIOR";
+  if (s < 800) return "MIDDLE";
+  if (s < 1500) return "SENIOR";
+  return "TECH LEAD";
+}
+
+function updateHeader() {
+  document.getElementById('ui-score').innerText = `SCORE: ${totalScore}`;
+  document.getElementById('ui-rank').innerText = getRank(totalScore);
+  localStorage.setItem('it_score', totalScore);
+}
+
+function resetProgress() {
+  if (confirm("Точно сбросить все баллы и ранг до нуля?")) {
+    totalScore = 0;
+    localStorage.setItem('it_score', '0');
+    updateHeader();
+    playBeep(200, 150);
+  }
+}
+
+function showScreen(id) {
+  ['screen-modes', 'screen-topics', 'screen-game', 'screen-result'].forEach(s => {
+    document.getElementById(s).classList.add('hidden');
+  });
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function chooseMode(mode) {
+  currentMode = mode;
+  const list = document.getElementById('topics-list');
+  list.innerHTML = `<button class="btn btn-primary" onclick="startGame('ALL')">🎲 ВСЕ ТЕМЫ (МИКС)</button>`;
+  Object.keys(VOCAB).forEach(t => {
+    list.innerHTML += `<button class="btn" onclick="startGame('${t}')">${t}</button>`;
+  });
+  showScreen('screen-topics');
+}
+
+function startGame(topic) {
+  currentTopic = topic;
+  qNum = 0; correctCount = 0; roundScore = 0; streak = 0; bossHp = 100; playerHp = 3;
+  const pool = topic === 'ALL' ? [...ALL_WORDS] : [...VOCAB[topic]];
+  roundWords = pool.sort(() => Math.random() - 0.5);
+  document.getElementById('boss-ui').classList.toggle('hidden', currentMode !== 'boss');
+  updateBossUI();
+  showScreen('screen-game');
+  nextQuestion();
+}
+
+function updateBossUI() {
+  document.getElementById('boss-hp-text').innerText = bossHp;
+  document.getElementById('boss-hp-bar').style.width = bossHp + '%';
+  document.getElementById('hero-hearts').innerText = '❤️'.repeat(playerHp) + '🖤'.repeat(3 - playerHp);
+}
+
+function nextQuestion() {
+  locked = false;
+  document.getElementById('feedback-msg').innerText = '';
+  if (currentMode !== 'boss' && qNum >= 10) {
+    let bonus = (correctCount === 10) ? (currentMode === 'survival' ? 50 : 20) : 0;
+    finishRound("🏁 РАУНД ЗАВЕРШЁН!", bonus);
+    return;
+  }
+  qNum++;
+  if (roundWords.length === 0) {
+    const pool = currentTopic === 'ALL' ? [...ALL_WORDS] : [...VOCAB[currentTopic]];
+    roundWords = pool.sort(() => Math.random() - 0.5);
+  }
+  currentPair = roundWords.pop();
+  document.getElementById('game-progress').innerText = currentMode === 'boss' ? `TURN: ${qNum}` : `Q: ${qNum}/10`;
+  document.getElementById('game-streak').innerText = `STREAK: ${streak}`;
+
+  const optArea = document.getElementById('options-area');
+  const typArea = document.getElementById('typing-area');
+
+  if (currentMode === 'typing') {
+    optArea.classList.add('hidden');
+    typArea.classList.remove('hidden');
+    document.getElementById('question-hint').innerText = "НАПИШИ НА АНГЛИЙСКОМ:";
+    document.getElementById('question-word').innerText = currentPair[1];
+    document.getElementById('typing-input').value = '';
+    document.getElementById('typing-input').focus();
+    return;
+  }
+
+  typArea.classList.add('hidden');
+  optArea.classList.remove('hidden');
+  const enToRu = Math.random() < 0.5;
+  const qWord = enToRu ? currentPair[0] : currentPair[1];
+  const ans = enToRu ? currentPair[1] : currentPair[0];
+  document.getElementById('question-hint').innerText = enToRu ? "🇬🇧 ПЕРЕВЕДИ НА РУССКИЙ:" : "🇷🇺 ПЕРЕВЕДИ НА АНГЛИЙСКИЙ:";
+  document.getElementById('question-word').innerText = qWord;
+
+  let wrongs = ALL_WORDS.map(w => enToRu ? w[1] : w[0]).filter(w => w !== ans);
+  wrongs = wrongs.sort(() => Math.random() - 0.5).slice(0, 3);
+  const choices = [...wrongs, ans].sort(() => Math.random() - 0.5);
+
+  optArea.innerHTML = '';
+  choices.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerText = c;
+    b.onclick = () => checkChoice(c === ans, b, ans);
+    optArea.appendChild(b);
+  });
+}
+
+function checkTypedAnswer() {
+  if (locked) return;
+  const val = document.getElementById('typing-input').value.trim().toLowerCase();
+  if (!val) return;
+  processResult(val === currentPair[0].toLowerCase().trim(), null, currentPair[0]);
+}
+
+function checkChoice(isCorrect, btnEl, correctText) {
+  if (locked) return;
+  processResult(isCorrect, btnEl, correctText);
+}
+
+function processResult(isCorrect, btnEl, correctText) {
+  locked = true;
+  const fb = document.getElementById('feedback-msg');
+
+  if (isCorrect) {
+    streak++; correctCount++;
+    let pts = currentMode === 'typing' ? 25 : (currentMode === 'survival' ? 15 : 10);
+    if (currentMode === 'boss') {
+      const crit = streak >= 3;
+      pts = crit ? 25 : 15;
+      const dmg = crit ? 30 : 20;
+      bossHp = Math.max(0, bossHp - dmg);
+      updateBossUI();
+      const laser = document.createElement('div');
+      laser.className = 'laser'; laser.innerText = crit ? '🔥' : '⚡';
+      document.getElementById('arena-box').appendChild(laser);
+      setTimeout(() => laser.remove(), 400);
+      document.getElementById('boss-sprite').classList.add('shake');
+      setTimeout(() => document.getElementById('boss-sprite').classList.remove('shake'), 350);
+    }
+    roundScore += pts; totalScore += pts;
+    updateHeader();
+    playBeep(600, 100);
+    if (btnEl) btnEl.classList.add('btn-correct');
+    fb.style.color = 'var(--success)';
+    fb.innerText = `✅ ВЕРНО! +${pts} PTS`;
+
+    if (currentMode === 'boss' && bossHp === 0) {
+      setTimeout(() => finishRound("🎉 ПОБЕДА! БОСС ПОВЕРЖЕН!", 50), 900);
+      return;
+    }
+  } else {
+    streak = 0;
+    playBeep(150, 250);
+    if (btnEl) btnEl.classList.add('btn-wrong');
+    fb.style.color = 'var(--danger)';
+    fb.innerText = `❌ ОШИБКА! ПРАВИЛЬНО: ${correctText}`;
+
+    if (currentMode === 'survival') {
+      setTimeout(() => finishRound("💀 GAME OVER! ВЫЖИВАНИЕ ПРЕРВАНО", 0), 1200);
+      return;
+    }
+    if (currentMode === 'boss') {
+      playerHp--;
+      updateBossUI();
+      document.getElementById('hero-sprite').classList.add('shake');
+      setTimeout(() => document.getElementById('hero-sprite').classList.remove('shake'), 350);
+      if (playerHp <= 0) {
+        setTimeout(() => finishRound("💥 ПОРАЖЕНИЕ! ВИРУС ПОБЕДИЛ", 0), 1200);
+        return;
+      }
+    }
+  }
+  setTimeout(nextQuestion, 1100);
+}
+
+function finishRound(title, bonus) {
+  if (bonus > 0) { roundScore += bonus; totalScore += bonus; updateHeader(); }
+  playBeep(800, 200);
+  document.getElementById('result-title').innerText = title;
+  document.getElementById('result-stats').innerHTML =
+    `ВЕРНЫХ ОТВЕТОВ: ${correctCount} ИЗ ${qNum}<br>` +
+    `ЗАРАБОТАНО: +${roundScore} PTS<br>` +
+    `ВСЕГО БАЛЛОВ: ${totalScore}<br>` +
+    `РАНГ: ${getRank(totalScore)}`;
+  showScreen('screen-result');
+}
+
+updateHeader();
+</script>
+</body>
+</html>
