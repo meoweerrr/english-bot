@@ -3,38 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>IT English 8-Bit Arena</title>
+<title>IT English 8-Bit</title>
 <script src="https://telegram.org"></script>
 <link href="https://googleapis.com" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d0e15;
-    --panel: #171a26;
-    --border: #4deeea;
-    --accent: #ffe700;
-    --danger: #ff2a6d;
-    --success: #05ffa1;
-    --text: #e0e6ed;
+    --bg: #0d0e15; --panel: #171a26; --border: #4deeea;
+    --accent: #ffe700; --danger: #ff2a6d; --success: #05ffa1; --text: #e0e6ed;
   }
   * { box-sizing: border-box; font-family: 'Press Start 2P', monospace; user-select: none; }
   body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font-size: 11px; line-height: 1.5; }
   .box { background: var(--panel); border: 3px solid var(--border); padding: 14px; margin-bottom: 12px; box-shadow: 4px 4px 0px #000; }
-  h1 { font-size: 14px; color: var(--accent); text-align: center; margin: 0 0 12px 0; text-shadow: 2px 2px #000; }
+  h1 { font-size: 14px; color: var(--accent); text-align: center; margin: 0 0 10px 0; text-shadow: 2px 2px #000; }
   .stats-bar { display: flex; justify-content: space-between; font-size: 9px; color: var(--success); margin-bottom: 8px; }
-  .btn { display: block; width: 100%; background: #23283b; color: #fff; border: 3px solid #fff; padding: 12px 8px; margin-bottom: 8px; font-size: 10px; text-align: left; cursor: pointer; box-shadow: 3px 3px 0px #000; transition: transform 0.05s; }
+  .btn { display: block; width: 100%; background: #23283b; color: #fff; border: 3px solid #fff; padding: 12px 8px; margin-bottom: 8px; font-size: 10px; text-align: left; cursor: pointer; box-shadow: 3px 3px 0px #000; }
   .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #000; }
   .btn-primary { border-color: var(--accent); color: var(--accent); text-align: center; }
   .btn-danger { border-color: var(--danger); color: var(--danger); text-align: center; font-size: 9px; padding: 8px; }
   .btn-correct { background: #0a4f33 !important; border-color: var(--success) !important; color: var(--success) !important; }
   .btn-wrong { background: #591127 !important; border-color: var(--danger) !important; color: var(--danger) !important; }
   .arena { display: flex; justify-content: space-around; align-items: center; background: #090a0f; border: 2px solid #333; padding: 14px 6px; margin-bottom: 10px; position: relative; overflow: hidden; }
-  .sprite { font-size: 38px; transition: transform 0.2s; }
+  .sprite { font-size: 38px; }
   .hp-wrap { width: 100%; background: #333; height: 12px; border: 2px solid #fff; margin: 4px 0; }
   .hp-fill { height: 100%; background: var(--danger); transition: width 0.3s; }
   .shake { animation: shake 0.3s; }
   @keyframes shake {
-    0% { transform: translateX(0); } 25% { transform: translateX(-8px); }
-    50% { transform: translateX(8px); } 75% { transform: translateX(-8px); } 100% { transform: translateX(0); }
+    0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); }
   }
   .laser { position: absolute; font-size: 20px; left: 25%; top: 40%; animation: shoot 0.35s linear forwards; }
   @keyframes shoot { from { left: 25%; opacity: 1; } to { left: 72%; opacity: 0; } }
@@ -89,7 +83,6 @@
 
   <div id="question-hint" style="font-size: 9px; color: #aaa;">ПЕРЕВЕДИ ТЕРМИН:</div>
   <div class="word-card" id="question-word">LOADING...</div>
-
   <div id="options-area"></div>
 
   <div id="typing-area" class="hidden">
@@ -107,8 +100,8 @@
   <button class="btn btn-primary" onclick="showScreen('screen-modes')">В ГЛАВНОЕ МЕНЮ</button>
 </div>
 <script>
-const tg = window.Telegram.WebApp;
-tg.expand();
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
 
 const VOCAB = {
   "1. Computer Age": [
@@ -200,20 +193,21 @@ const VOCAB = {
 };
 
 const ALL_WORDS = Object.values(VOCAB).flat();
-let totalScore = parseInt(localStorage.getItem('it_score') || '0');
+let totalScore = parseInt(localStorage.getItem('it_score') || '0', 10);
 let currentMode = 'classic', currentTopic = 'ALL', roundWords = [], currentPair = null;
 let qNum = 0, correctCount = 0, roundScore = 0, streak = 0, bossHp = 100, playerHp = 3, locked = false;
 
 function playBeep(freq, dur) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
     osc.type = 'square';
     osc.frequency.value = freq;
     osc.connect(ctx.destination);
     osc.start();
     setTimeout(() => osc.stop(), dur);
-  } catch(e) {}
+  } catch (e) {}
 }
 
 function getRank(s) {
@@ -225,13 +219,13 @@ function getRank(s) {
 }
 
 function updateHeader() {
-  document.getElementById('ui-score').innerText = `SCORE: ${totalScore}`;
+  document.getElementById('ui-score').innerText = "SCORE: " + totalScore;
   document.getElementById('ui-rank').innerText = getRank(totalScore);
-  localStorage.setItem('it_score', totalScore);
+  localStorage.setItem('it_score', String(totalScore));
 }
 
 function resetProgress() {
-  if (confirm("Точно сбросить все баллы и ранг до нуля?")) {
+  if (confirm("Сбросить все баллы и ранг до нуля?")) {
     totalScore = 0;
     localStorage.setItem('it_score', '0');
     updateHeader();
@@ -240,26 +234,40 @@ function resetProgress() {
 }
 
 function showScreen(id) {
-  ['screen-modes', 'screen-topics', 'screen-game', 'screen-result'].forEach(s => {
-    document.getElementById(s).classList.add('hidden');
-  });
+  const screens = ['screen-modes', 'screen-topics', 'screen-game', 'screen-result'];
+  for (let i = 0; i < screens.length; i++) {
+    document.getElementById(screens[i]).classList.add('hidden');
+  }
   document.getElementById(id).classList.remove('hidden');
 }
 
 function chooseMode(mode) {
   currentMode = mode;
   const list = document.getElementById('topics-list');
-  list.innerHTML = `<button class="btn btn-primary" onclick="startGame('ALL')">🎲 ВСЕ ТЕМЫ (МИКС)</button>`;
-  Object.keys(VOCAB).forEach(t => {
-    list.innerHTML += `<button class="btn" onclick="startGame('${t}')">${t}</button>`;
-  });
+  list.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'btn btn-primary';
+  allBtn.innerText = '🎲 ВСЕ ТЕМЫ (МИКС)';
+  allBtn.onclick = function() { startGame('ALL'); };
+  list.appendChild(allBtn);
+
+  const keys = Object.keys(VOCAB);
+  for (let i = 0; i < keys.length; i++) {
+    const t = keys[i];
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerText = t;
+    b.onclick = function() { startGame(t); };
+    list.appendChild(b);
+  }
   showScreen('screen-topics');
 }
 
 function startGame(topic) {
   currentTopic = topic;
   qNum = 0; correctCount = 0; roundScore = 0; streak = 0; bossHp = 100; playerHp = 3;
-  const pool = topic === 'ALL' ? [...ALL_WORDS] : [...VOCAB[topic]];
+  const pool = topic === 'ALL' ? ALL_WORDS.slice() : VOCAB[topic].slice();
   roundWords = pool.sort(() => Math.random() - 0.5);
   document.getElementById('boss-ui').classList.toggle('hidden', currentMode !== 'boss');
   updateBossUI();
@@ -277,18 +285,18 @@ function nextQuestion() {
   locked = false;
   document.getElementById('feedback-msg').innerText = '';
   if (currentMode !== 'boss' && qNum >= 10) {
-    let bonus = (correctCount === 10) ? (currentMode === 'survival' ? 50 : 20) : 0;
+    const bonus = (correctCount === 10) ? (currentMode === 'survival' ? 50 : 20) : 0;
     finishRound("🏁 РАУНД ЗАВЕРШЁН!", bonus);
     return;
   }
   qNum++;
   if (roundWords.length === 0) {
-    const pool = currentTopic === 'ALL' ? [...ALL_WORDS] : [...VOCAB[currentTopic]];
+    const pool = currentTopic === 'ALL' ? ALL_WORDS.slice() : VOCAB[currentTopic].slice();
     roundWords = pool.sort(() => Math.random() - 0.5);
   }
   currentPair = roundWords.pop();
-  document.getElementById('game-progress').innerText = currentMode === 'boss' ? `TURN: ${qNum}` : `Q: ${qNum}/10`;
-  document.getElementById('game-streak').innerText = `STREAK: ${streak}`;
+  document.getElementById('game-progress').innerText = currentMode === 'boss' ? ("TURN: " + qNum) : ("Q: " + qNum + "/10");
+  document.getElementById('game-streak').innerText = "STREAK: " + streak;
 
   const optArea = document.getElementById('options-area');
   const typArea = document.getElementById('typing-area');
@@ -299,7 +307,6 @@ function nextQuestion() {
     document.getElementById('question-hint').innerText = "НАПИШИ НА АНГЛИЙСКОМ:";
     document.getElementById('question-word').innerText = currentPair[1];
     document.getElementById('typing-input').value = '';
-    document.getElementById('typing-input').focus();
     return;
   }
 
@@ -313,16 +320,17 @@ function nextQuestion() {
 
   let wrongs = ALL_WORDS.map(w => enToRu ? w[1] : w[0]).filter(w => w !== ans);
   wrongs = wrongs.sort(() => Math.random() - 0.5).slice(0, 3);
-  const choices = [...wrongs, ans].sort(() => Math.random() - 0.5);
+  const choices = wrongs.concat([ans]).sort(() => Math.random() - 0.5);
 
   optArea.innerHTML = '';
-  choices.forEach(c => {
+  for (let i = 0; i < choices.length; i++) {
+    const c = choices[i];
     const b = document.createElement('button');
     b.className = 'btn';
     b.innerText = c;
-    b.onclick = () => checkChoice(c === ans, b, ans);
+    b.onclick = function() { checkChoice(c === ans, b, ans); };
     optArea.appendChild(b);
-  });
+  }
 }
 
 function checkTypedAnswer() {
@@ -342,7 +350,8 @@ function processResult(isCorrect, btnEl, correctText) {
   const fb = document.getElementById('feedback-msg');
 
   if (isCorrect) {
-    streak++; correctCount++;
+    streak++;
+    correctCount++;
     let pts = currentMode === 'typing' ? 25 : (currentMode === 'survival' ? 15 : 10);
     if (currentMode === 'boss') {
       const crit = streak >= 3;
@@ -351,18 +360,20 @@ function processResult(isCorrect, btnEl, correctText) {
       bossHp = Math.max(0, bossHp - dmg);
       updateBossUI();
       const laser = document.createElement('div');
-      laser.className = 'laser'; laser.innerText = crit ? '🔥' : '⚡';
+      laser.className = 'laser';
+      laser.innerText = crit ? '🔥' : '⚡';
       document.getElementById('arena-box').appendChild(laser);
       setTimeout(() => laser.remove(), 400);
       document.getElementById('boss-sprite').classList.add('shake');
       setTimeout(() => document.getElementById('boss-sprite').classList.remove('shake'), 350);
     }
-    roundScore += pts; totalScore += pts;
+    roundScore += pts;
+    totalScore += pts;
     updateHeader();
     playBeep(600, 100);
     if (btnEl) btnEl.classList.add('btn-correct');
     fb.style.color = 'var(--success)';
-    fb.innerText = `✅ ВЕРНО! +${pts} PTS`;
+    fb.innerText = "✅ ВЕРНО! +" + pts + " PTS";
 
     if (currentMode === 'boss' && bossHp === 0) {
       setTimeout(() => finishRound("🎉 ПОБЕДА! БОСС ПОВЕРЖЕН!", 50), 900);
@@ -373,7 +384,7 @@ function processResult(isCorrect, btnEl, correctText) {
     playBeep(150, 250);
     if (btnEl) btnEl.classList.add('btn-wrong');
     fb.style.color = 'var(--danger)';
-    fb.innerText = `❌ ОШИБКА! ПРАВИЛЬНО: ${correctText}`;
+    fb.innerText = "❌ ОШИБКА! ПРАВИЛЬНО: " + correctText;
 
     if (currentMode === 'survival') {
       setTimeout(() => finishRound("💀 GAME OVER! ВЫЖИВАНИЕ ПРЕРВАНО", 0), 1200);
@@ -394,14 +405,18 @@ function processResult(isCorrect, btnEl, correctText) {
 }
 
 function finishRound(title, bonus) {
-  if (bonus > 0) { roundScore += bonus; totalScore += bonus; updateHeader(); }
+  if (bonus > 0) {
+    roundScore += bonus;
+    totalScore += bonus;
+    updateHeader();
+  }
   playBeep(800, 200);
   document.getElementById('result-title').innerText = title;
-  document.getElementById('result-stats').innerHTML =
-    `ВЕРНЫХ ОТВЕТОВ: ${correctCount} ИЗ ${qNum}<br>` +
-    `ЗАРАБОТАНО: +${roundScore} PTS<br>` +
-    `ВСЕГО БАЛЛОВ: ${totalScore}<br>` +
-    `РАНГ: ${getRank(totalScore)}`;
+  document.getElementById('result-stats').innerText =
+    "ВЕРНЫХ ОТВЕТОВ: " + correctCount + " ИЗ " + qNum + "\n" +
+    "ЗАРАБОТАНО: +" + roundScore + " PTS\n" +
+    "ВСЕГО БАЛЛОВ: " + totalScore + "\n" +
+    "РАНГ: " + getRank(totalScore);
   showScreen('screen-result');
 }
 
