@@ -129,7 +129,7 @@ def get_hp_bar(hp):
 
 def get_modes_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🕹 ЗАПУСТИТЬ MINI APP", web_app=WebAppInfo(url="https://github.io"))],
+        [InlineKeyboardButton(text="🕹 ЗАПУСТИТЬ MINI APP", web_app=WebAppInfo(url="https://meoweerrr.github.io/english-bot/"))],
         [InlineKeyboardButton(text="⚔️ Битва с Кибер-Роботом (RPG)", callback_data="mode_boss")],
         [InlineKeyboardButton(text="📚 Классический перевод (10 слов)", callback_data="mode_classic")],
         [InlineKeyboardButton(text="💀 Выживание (10 слов, 1 жизнь)", callback_data="mode_survival")],
