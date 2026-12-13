@@ -4,7 +4,7 @@ import random
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart, CommandObject
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 TOKEN = "9114915949:AAEwQz1XuBCt1-OTTHPPN-AqbFx7L4_dFxQ"
 SECRET_CODE = "it_secret_2026"
@@ -129,6 +129,7 @@ def get_hp_bar(hp):
 
 def get_modes_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🕹 ЗАПУСТИТЬ MINI APP", web_app=WebAppInfo(url="https://github.io"))],
         [InlineKeyboardButton(text="⚔️ Битва с Кибер-Роботом (RPG)", callback_data="mode_boss")],
         [InlineKeyboardButton(text="📚 Классический перевод (10 слов)", callback_data="mode_classic")],
         [InlineKeyboardButton(text="💀 Выживание (10 слов, 1 жизнь)", callback_data="mode_survival")],
